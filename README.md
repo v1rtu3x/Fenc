@@ -1,6 +1,8 @@
 # Fenc
 
-Fenc is a small C project that encrypts and decrypts files using an RC4-based stream cipher and verifies file integrity using SHA-256.
+> **Educational experiment — not production cryptography.** Fenc uses the obsolete RC4 stream cipher and stores an unkeyed SHA-256 digest of the plaintext. That digest is not a keyed authentication mechanism: someone who can modify the encrypted file can also replace the digest. A successful round trip or digest comparison does not establish confidentiality, authenticity, or tamper resistance.
+
+Fenc is a small C exercise that encrypts and decrypts files with an RC4-based stream cipher, then compares a stored plaintext SHA-256 digest after decryption. It preserves the original learning-oriented format; it is not a modern authenticated-encryption design.
 
 The project contains two programs:
 
@@ -24,11 +26,11 @@ Where:
 
 ## Features
 
-- Encrypts arbitrary files
+- Encrypts arbitrary files for a local exercise
 - Decrypts encrypted files
-Verifies integrity using SHA-256
+- Compares an unkeyed SHA-256 digest after decryption
 - Uses a temporary output file during decryption
-- Rejects corrupted files or wrong keys
+- Rejects data when the recomputed digest does not match
 
 ## Project structure
 
@@ -71,7 +73,7 @@ Example:
 
 The program will prompt for the same key used during encryption.
 
-If the key is wrong or the encrypted file has been modified, the integrity check will fail and the output file will not be kept.
+If the key is wrong or the encrypted file has been modified, the digest comparison will usually fail and the output file will not be kept. This is not authenticated tamper detection.
 
 ## Testing
 
@@ -92,12 +94,12 @@ The script will:
 
 If everything works correctly, the script should report that the decrypted file matches the original.
 
-## Integrity check
+## Digest comparison (not authentication)
 
 During encryption:
 
 - the plaintext is hashed with SHA-256
-- the resulting 32-byte digest is written into the encrypted file header
+- the resulting 32-byte **unkeyed** digest is written into the encrypted file header
 - the plaintext is then encrypted and written as ciphertext
 
 During decryption:
@@ -107,15 +109,13 @@ During decryption:
 - the plaintext is hashed again
 - the computed hash is compared with the stored hash
 
-If the hashes do not match, the decryptor reports an integrity failure and removes the temporary output file.
+If the hashes do not match, the decryptor reports a digest mismatch and removes the temporary output file. Because the digest is not keyed, anyone who can rewrite the file can recompute it; this check is useful for demonstrating the format and detecting accidental damage, not for authenticating data.
 
 ## Notes
 
 - RC4 is used here for learning purposes and is not recommended for modern secure systems.
 
-- For real-world applications, authenticated encryption should be used instead, such as:
-    - AES-GCM
-    - ChaCha20-Poly1305
+- For real-world applications, use a reviewed authenticated-encryption construction instead, such as AES-GCM or ChaCha20-Poly1305, with proper key management and password derivation.
 
 ## Example workflow
 
@@ -126,7 +126,7 @@ echo "Hello World!" > hello.txt
 cmp hello.txt hello.dec
 ```
 
-If the files match, encryption and decryption are working correctly.
+If the files match, this exercise's encrypt/decrypt round trip is working; it is not evidence that the construction is secure.
 
 ## Exit behavior
 ### Encryptor
@@ -135,7 +135,7 @@ If the files match, encryption and decryption are working correctly.
 
 ### Decryptor
 - writes decrypted output to a temporary file first
-- verifies SHA-256 integrity before renaming the temp file
+- compares the stored, unkeyed SHA-256 digest before renaming the temp file
 - deletes the temporary file if verification fails
 
 ## Future improvements
